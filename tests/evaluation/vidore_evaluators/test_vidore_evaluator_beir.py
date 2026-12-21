@@ -1,4 +1,5 @@
 import pytest
+import torch
 from datasets import Dataset
 from PIL import Image
 
@@ -72,3 +73,29 @@ def test_evaluate_dataset_with_bm25(mock_bm25_retriever, mock_beir_dataset):
     assert "recall_at_1" in metrics
     assert "precision_at_1" in metrics
     assert "mrr_at_1" in metrics
+
+
+def test_get_retrieval_results_keeps_negative_scores(evaluator):
+    # Single-vector retrievers (cosine / dot product) can score every page below 0.
+    scores = torch.tensor([[-0.1, -0.4, -0.5, -0.7]])
+
+    results = evaluator._get_retrieval_results(
+        query_ids=["q"],
+        passage_ids=["d0", "d1", "d2", "d3"],
+        scores=scores,
+    )
+
+    assert results["q"] == pytest.approx({"d0": -0.1, "d1": -0.4, "d2": -0.5, "d3": -0.7})
+    assert max(results["q"], key=results["q"].get) == "d0"
+
+
+def test_get_retrieval_results_takes_max_over_duplicate_passage_ids(evaluator):
+    scores = torch.tensor([[-0.6, -0.2, -0.9]])
+
+    results = evaluator._get_retrieval_results(
+        query_ids=["q"],
+        passage_ids=["d0", "d1", "d1"],
+        scores=scores,
+    )
+
+    assert results["q"] == pytest.approx({"d0": -0.6, "d1": -0.2})

@@ -155,7 +155,7 @@ class ViDoReEvaluatorQA(BaseViDoReEvaluator):
                 score_passage = float(score.item())
 
                 if query in results:
-                    results[query][filename] = max(results[query].get(filename, 0), score_passage)
+                    results[query][filename] = max(results[query].get(filename, float("-inf")), score_passage)
                 else:
                     results[query] = {filename: score_passage}
 

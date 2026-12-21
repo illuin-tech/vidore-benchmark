@@ -192,7 +192,7 @@ class ViDoReEvaluatorBEIR(BaseViDoReEvaluator):
                 score_passage = float(score.item())
 
                 if query_id in results:
-                    current_score = results[query_id].get(image_id, 0)
+                    current_score = results[query_id].get(image_id, float("-inf"))
                     results[query_id][image_id] = max(current_score, score_passage)
                 else:
                     results[query_id] = {image_id: score_passage}
